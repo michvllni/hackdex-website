@@ -38,6 +38,8 @@ function input(overrides: Partial<HackDocInput> = {}, hack: Partial<HackDocInput
       permission_from: null,
       social_links: null,
       approved_at: "2026-01-01T00:00:00Z",
+      curated: true,
+      curated_at: "2026-01-02T00:00:00Z",
       current_patch: 3,
       patches_download_permission: "All",
       created_by: "00000000-0000-4000-8000-000000000001",
@@ -188,6 +190,7 @@ const baseHack = input().hack;
 const dbTables = () => ({
   hacks: [
     { ...baseHack, slug: "public", approved: true, is_archive: false, deleted_at: null },
+    { ...baseHack, slug: "uncurated", curated: false, curated_at: null, approved: true, is_archive: false, deleted_at: null },
     { ...baseHack, slug: "pending", approved: false, is_archive: false, deleted_at: null },
     { ...baseHack, slug: "archive", approved: true, is_archive: true, deleted_at: null },
     { ...baseHack, slug: "deleted", approved: true, is_archive: false, deleted_at: "2026-11-01T00:00:00Z" },
@@ -199,9 +202,12 @@ const dbTables = () => ({
 
 test("only approved, non-archive, non-deleted hacks are built", async () => {
   const { client, calls } = fakeSupabase(dbTables());
-  const docs = await loadHackDocs(client as never, ctx, ["public", "pending", "archive", "deleted"]);
-  assert.deepEqual([...docs.keys()], ["public"]);
+  const docs = await loadHackDocs(client as never, ctx, ["public", "uncurated", "pending", "archive", "deleted"]);
+  // Uncurated hacks are off Discover but keep public pages, so they stay in the catalog.
+  assert.deepEqual([...docs.keys()].sort(), ["public", "uncurated"]);
   assert.equal(docs.get("public")?.uploader, "creator");
+  assert.equal(docs.get("public")?.curated, true);
+  assert.equal(docs.get("uncurated")?.curated, false);
 
   const select = calls.find((c) => c.table === "hacks" && c.method === "select")?.args[0] as string;
   for (const column of ["verification_contact_info", "approved_by", "assigned_admin", "redirect_url", "submitted_at", "downloads", "updated_at"]) {
@@ -212,7 +218,10 @@ test("only approved, non-archive, non-deleted hacks are built", async () => {
 test("the index lists public hacks and tags, rebuilt from the database", async () => {
   const { client } = fakeSupabase(dbTables());
   const index = await loadIndex(client as never, new Date("2026-11-13T00:00:00Z"));
-  assert.deepEqual(index.hacks, [{ slug: "public", approvedAt: "2026-01-01T00:00:00Z", url: "hacks/public.json" }]);
+  assert.deepEqual(index.hacks, [
+    { slug: "public", approvedAt: "2026-01-01T00:00:00Z", curated: true, curatedAt: "2026-01-02T00:00:00Z", url: "hacks/public.json" },
+    { slug: "uncurated", approvedAt: "2026-01-01T00:00:00Z", curated: false, curatedAt: null, url: "hacks/uncurated.json" },
+  ]);
   assert.deepEqual(index.tags, [{ id: 4, name: "Story", category: "New" }]);
   assert.ok(index.baseRoms.some((r) => r.id === "poke_emerald" && r.crc32 === "1f1c08fb"));
 });

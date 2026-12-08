@@ -528,6 +528,8 @@ export async function setHackCurated(slug: string, curated: boolean) {
   revalidatePath(`/hack/${slug}`);
   revalidateDiscoverCatalog();
   await revalidateOtherHacks(service, hack.created_by, slug);
+  // The curated flag is in the hack file and the index.
+  scheduleCatalogUpdate(slug, { index: true });
   return { ok: true } as const;
 }
 

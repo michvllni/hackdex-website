@@ -26,7 +26,8 @@ export type CatalogIndex = {
   generatedAt: string;
   baseRoms: { id: string; name: string; platform: string; region: string; crc32: string; sha1: string }[];
   tags: { id: number; name: string; category: Database["public"]["Enums"]["Tag Categories"] | null }[];
-  hacks: { slug: string; approvedAt: string | null; url: string }[];
+  /** Every approved hack. `curated` ones are those Discover and the homepage show ("New" sorts by `curatedAt`); the rest have public pages and are found by search. */
+  hacks: { slug: string; approvedAt: string | null; curated: boolean; curatedAt: string | null; url: string }[];
 };
 
 export type CatalogPatch = {
@@ -67,6 +68,9 @@ export type CatalogHack = {
   socialLinks: unknown;
   ai: { levels: AiLevels; note: string | null } | null;
   approvedAt: string | null;
+  /** Shown on Discover and the homepage; see CatalogIndex. */
+  curated: boolean;
+  curatedAt: string | null;
   patchesDownloadPermission: Database["public"]["Enums"]["Patches Download Permission"];
   currentPatchId: number | null;
   /** The patch the site's patcher preselects. */

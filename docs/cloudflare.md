@@ -55,7 +55,7 @@ To change a secret, change it in the GitHub Environment and redeploy. Secrets re
 
 Third-party clients read the hack catalog as static JSON from the public data bucket (`PUBLIC_DATA_BUCKET`: `hackdex-public-data`, on staging `hackdex-staging-public-data`), never from the app. The bucket is served from its own hostname, the one in `NEXT_PUBLIC_DATA_STORAGE_URL`, e.g. `https://data.hackdex.app`:
 
-- `catalog/v1/catalog.json`: base ROMs, tags, and the list of public hacks. It changes only when a hack is approved or deleted, or tags change.
+- `catalog/v1/catalog.json`: base ROMs, tags, and the list of public hacks. It changes only when a hack is approved, curated or deleted, or tags change.
 - `catalog/v1/hacks/{slug}.json`: one public hack with its published patches and their download links. Each object's `Last-Modified` header is the time of its last real change.
 
 The docs for client developers are the app's `/developers` page, which is only built when `NEXT_PUBLIC_DATA_STORAGE_URL` is set.

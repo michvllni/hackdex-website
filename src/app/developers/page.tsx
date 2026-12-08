@@ -25,7 +25,7 @@ Every public hack on Hackdex as static JSON: titles, descriptions, covers, tags,
 ## Files
 
 **[\`${CATALOG_INDEX_KEY}\`](${index})**
-Start here. Base ROMs with their hashes, all tags, and every public hack with the path to its file. Changes only when a hack is approved or removed, or tags change.
+Start here. Base ROMs with their hashes, all tags, and every public hack with the path to its file. Changes only when a hack is approved, curated or removed, or tags change.
 
 **\`${CATALOG_PREFIX}/hacks/{slug}.json\`**
 One hack: details, covers, tag IDs, and its published versions with download links and target ROM hashes. Rewritten only when the hack itself changes.
@@ -34,6 +34,7 @@ One hack: details, covers, tag IDs, and its published versions with download lin
 
 - **Hack paths are relative to the index.** Resolve each entry's \`url\` against the URL of \`catalog.json\`. Slugs are URL-encoded in paths.
 - **Poll politely.** Files say they may be cached for 5 minutes. Send \`If-None-Match\` with the last \`ETag\` and you get a \`304\` when nothing changed. A hack file's \`Last-Modified\` is the time of its last real change.
+- **Curated hacks are the featured ones.** \`curated\` marks the hacks Discover and the homepage show; Discover's "New" sorts them by \`curatedAt\`. The other approved hacks have public pages too and turn up in search, so the catalog lists them as well.
 - **Downloads go through Hackdex.** A version has a \`downloadUrl\` only when its uploader allows direct downloads. It redirects to a short-lived file link, so store the \`downloadUrl\`, never where it redirects to.
 - **Verify patched ROMs.** \`target\` holds the CRC32, and where known the SHA-1 and size, of the ROM the patch produces from the clean base ROM listed in \`baseRoms\`.
 - **Stable within v1.** New fields may be added; breaking changes get a new path such as \`catalog/v2/\`. Check \`schemaVersion\` if you want to be sure.

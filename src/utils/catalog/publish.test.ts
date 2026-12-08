@@ -37,7 +37,7 @@ function fakeBucket(opts: { failPuts?: number } = {}) {
 
 const doc = (slug: string, title = slug) => ({ slug, title }) as unknown as CatalogHack;
 const index = (slugs: string[], generatedAt = "2026-11-13T00:00:00Z") =>
-  ({ schemaVersion: 1, generatedAt, baseRoms: [], tags: [], hacks: slugs.map((slug) => ({ slug, approvedAt: null, url: `hacks/${slug}.json` })) }) as CatalogIndex;
+  ({ schemaVersion: 1, generatedAt, baseRoms: [], tags: [], hacks: slugs.map((slug) => ({ slug, approvedAt: null, curated: true, curatedAt: null, url: `hacks/${slug}.json` })) }) as CatalogIndex;
 const writes = (log: string[]) => log.filter((l) => !l.startsWith("head "));
 
 test("an unchanged hack file isn't written again", async () => {

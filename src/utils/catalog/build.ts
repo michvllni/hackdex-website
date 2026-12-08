@@ -31,12 +31,12 @@ const ROW_BATCH_SIZE = 1000;
 // Explicit allowlist. Never add verification_contact_info, created_by (as a value), approved_by,
 // assigned_admin, rejected*, redirect_url, submitted_at, downloads or updated_at.
 const HACK_COLUMNS =
-  "slug,title,summary,description,base_rom,language,completion_status,custom_version_name,original_author,permission_from,social_links,approved_at,current_patch,patches_download_permission,created_by,ai_graphics,ai_music,ai_story,ai_translation,ai_events,ai_code,ai_note,ai_disclosed_at";
+  "slug,title,summary,description,base_rom,language,completion_status,custom_version_name,original_author,permission_from,social_links,approved_at,curated,curated_at,current_patch,patches_download_permission,created_by,ai_graphics,ai_music,ai_story,ai_translation,ai_events,ai_code,ai_note,ai_disclosed_at";
 
 export type HackRow = Pick<
   Tables<"hacks">,
   | "slug" | "title" | "summary" | "description" | "base_rom" | "language" | "completion_status"
-  | "custom_version_name" | "original_author" | "permission_from" | "social_links" | "approved_at"
+  | "custom_version_name" | "original_author" | "permission_from" | "social_links" | "approved_at" | "curated" | "curated_at"
   | "current_patch" | "patches_download_permission" | "created_by"
   | "ai_graphics" | "ai_music" | "ai_story" | "ai_translation" | "ai_events" | "ai_code" | "ai_note" | "ai_disclosed_at"
 >;
@@ -134,6 +134,8 @@ export function assembleHackDoc(input: HackDocInput, ctx: CatalogContext): Catal
     socialLinks: hack.social_links,
     ai: ai ? { levels: ai.levels, note: ai.note } : null,
     approvedAt: hack.approved_at,
+    curated: hack.curated,
+    curatedAt: hack.curated_at,
     patchesDownloadPermission: hack.patches_download_permission,
     currentPatchId: currentIsPublic ? hack.current_patch : null,
     defaultPatchId,
@@ -255,7 +257,10 @@ export async function loadPublicSlugsByCreator(supabase: Supabase, userId: strin
 
 export async function loadIndex(supabase: Supabase, now = new Date()): Promise<CatalogIndex> {
   const [hacks, tags] = await Promise.all([
-    paged((from, to) => publicHacks(supabase, "slug,approved_at").order("slug").range(from, to).returns<Pick<HackRow, "slug" | "approved_at">[]>()),
+    paged((from, to) => publicHacks(supabase, "slug,approved_at,curated,curated_at")
+        .order("slug")
+        .range(from, to)
+        .returns<Pick<HackRow, "slug" | "approved_at" | "curated" | "curated_at">[]>()),
     supabase.from("tags").select("id,name,category").order("id"),
   ]);
   if (hacks.error) throw hacks.error;
@@ -269,6 +274,8 @@ export async function loadIndex(supabase: Supabase, now = new Date()): Promise<C
     hacks: hacks.data.map((h) => ({
       slug: h.slug,
       approvedAt: h.approved_at,
+      curated: h.curated,
+      curatedAt: h.curated_at,
       url: catalogHackKey(h.slug).slice(CATALOG_PREFIX.length + 1),
     })),
   };
