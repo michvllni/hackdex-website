@@ -38,7 +38,7 @@ function fakeBucket(opts: { failPuts?: number } = {}) {
 
 const ctx = { siteUrl: "https://hackdex.test", dataStorageUrl: "https://data.hackdex.test" };
 const doc = (slug: string, title = slug) =>
-  ({ slug, title, summary: "", covers: [], patches: [], approvedAt: null, pageUrl: `${ctx.siteUrl}/hack/${slug}` }) as unknown as CatalogHack;
+  ({ slug, title, summary: "", covers: [], patches: [], approvedAt: null, curated: true, curatedAt: null, pageUrl: `${ctx.siteUrl}/hack/${slug}` }) as unknown as CatalogHack;
 const files = (slug: string) => [catalogHackKey(slug), hackFeedKey(slug)];
 const index = (slugs: string[], generatedAt = "2026-11-13T00:00:00Z") =>
   ({ schemaVersion: 1, generatedAt, baseRoms: [], tags: [], hacks: slugs.map((slug) => ({ slug, approvedAt: null, curated: true, curatedAt: null, url: `hacks/${slug}.json` })) }) as CatalogIndex;
@@ -140,6 +140,7 @@ test("the site-wide feeds aren't rewritten when nothing in them changed", async 
   const released = {
     ...doc("a"),
     approvedAt: "2026-11-01T00:00:00Z",
+    curatedAt: "2026-11-01T00:00:00Z",
     patches: [{ id: 1, version: "1.0", publishedAt: "2026-11-02T00:00:00Z", changelog: "First", breaksSaves: false }],
   } as unknown as CatalogHack;
   await publishSiteFeeds(bucket, [released], ctx);

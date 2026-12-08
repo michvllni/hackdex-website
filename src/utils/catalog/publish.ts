@@ -8,7 +8,7 @@ import {
   hackFeedKey,
   HACK_FEEDS_PREFIX,
   latestReleases,
-  newestApproved,
+  newestCurated,
   NEW_HACKS_FEED_KEY,
   UPDATES_FEED_KEY,
   type FeedContext,
@@ -167,7 +167,7 @@ export async function publishSiteFeeds(bucket: CatalogBucket, hacks: Iterable<Ca
   const all = [...hacks];
   const releases = latestReleases(all).map(({ hack, patch }) => ({ slug: hack.slug, title: hack.title, pageUrl: hack.pageUrl, patch }));
   await putFeedIfChanged(bucket, UPDATES_FEED_KEY, releases, () => buildUpdatesFeed(all, ctx), ctx, stats);
-  const newest = newestApproved(all);
+  const newest = newestCurated(all);
   await putFeedIfChanged(bucket, NEW_HACKS_FEED_KEY, newest, () => buildNewHacksFeed(newest, ctx), ctx, stats);
   return stats;
 }

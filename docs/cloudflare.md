@@ -58,7 +58,7 @@ Third-party clients read the hack catalog as static JSON from the public data bu
 - `catalog/v1/catalog.json`: base ROMs, tags, and the list of public hacks. It changes only when a hack is approved, curated or deleted, or tags change.
 - `catalog/v1/hacks/{slug}.json`: one public hack with its published patches and their download links. Each object's `Last-Modified` header is the time of its last real change.
 - `feeds/hacks/{slug}.xml`: an RSS feed of one hack's published versions with their changelogs, for players who want to hear about updates.
-- `feeds/updates.xml`: RSS of the 50 newest versions across all hacks. `feeds/new.xml`: RSS of the 50 most recently approved hacks.
+- `feeds/updates.xml`: RSS of the 50 newest versions of curated hacks. `feeds/new.xml`: RSS of the 50 most recently curated hacks, in the order of Discover's "New". Like Discover, both leave out uncurated hacks; every approved hack still has its own feed.
 
 Feed readers poll often, which is why the feeds are static files here and not pages of the app: polls go straight to R2, without a Worker request or a database query. Feeds are written together with the JSON files. Hack pages, the versions page and the footer link them, and pages get `<link rel="alternate" type="application/rss+xml">` tags, as long as `NEXT_PUBLIC_DATA_STORAGE_URL` is set; it also gives the feeds their self link.
 

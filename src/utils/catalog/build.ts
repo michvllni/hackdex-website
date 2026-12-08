@@ -254,8 +254,12 @@ export async function loadHackDocs(
  * and the newest approved ones. Same order and limit as the feeds, so a live update picks the
  * same items as the reconcile, which builds them from every hack.
  */
+/**
+ * Slugs of the hacks the site-wide feeds can list. Like Discover, those feeds show curated hacks
+ * only; must pick the same hacks as latestReleases and newestCurated in feeds.ts.
+ */
 export async function loadSiteFeedSlugs(supabase: Supabase, limit = FEED_ITEM_LIMIT): Promise<string[]> {
-  const [releases, approved] = await Promise.all([
+  const [releases, curated] = await Promise.all([
     supabase
       .from("patches")
       // Two foreign keys link the tables (patches.parent_hack, hacks.current_patch); name the one meant.
@@ -266,20 +270,22 @@ export async function loadSiteFeedSlugs(supabase: Supabase, limit = FEED_ITEM_LI
       .eq("hacks.approved", true)
       .eq("hacks.is_archive", false)
       .is("hacks.deleted_at", null)
+      .eq("hacks.curated", true)
       .order("published_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(limit)
       .returns<{ parent_hack: string }[]>(),
     publicHacks(supabase, "slug")
-      .not("approved_at", "is", null)
-      .order("approved_at", { ascending: false })
+      .eq("curated", true)
+      .not("curated_at", "is", null)
+      .order("curated_at", { ascending: false })
       .order("slug")
       .limit(limit)
       .returns<{ slug: string }[]>(),
   ]);
   if (releases.error) throw releases.error;
-  if (approved.error) throw approved.error;
-  return [...new Set([...releases.data.map((r) => r.parent_hack), ...approved.data.map((r) => r.slug)])];
+  if (curated.error) throw curated.error;
+  return [...new Set([...releases.data.map((r) => r.parent_hack), ...curated.data.map((r) => r.slug)])];
 }
 
 /** Public slugs of hacks created by a user, for republishing after a username change. */

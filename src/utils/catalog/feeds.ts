@@ -138,12 +138,12 @@ export function buildHackFeed(hack: CatalogHack, ctx: FeedContext): string {
   return feed.rss2();
 }
 
-/** The versions `feeds/updates.xml` lists, newest first. */
+/** The versions `feeds/updates.xml` lists, newest first: curated hacks only, like Discover. */
 export function latestReleases(hacks: Iterable<CatalogHack>): Release[] {
-  return [...hacks].flatMap((h) => releases(h, false)).sort(newestFirst).slice(0, FEED_ITEM_LIMIT);
+  return [...hacks].filter((h) => h.curated).flatMap((h) => releases(h, false)).sort(newestFirst).slice(0, FEED_ITEM_LIMIT);
 }
 
-/** `feeds/updates.xml`: the newest versions across all hacks. */
+/** `feeds/updates.xml`: the newest versions across the curated hacks. */
 export function buildUpdatesFeed(hacks: Iterable<CatalogHack>, ctx: FeedContext): string {
   const items = latestReleases(hacks);
   const feed = newFeed(
@@ -162,11 +162,11 @@ export function buildUpdatesFeed(hacks: Iterable<CatalogHack>, ctx: FeedContext)
 
 const baseRomNames = new Map(baseRoms.map((r) => [r.id, r.name] as const));
 
-/** The newest approved hacks first; hacks without an approval date are left out. */
-export function newestApproved(hacks: Iterable<CatalogHack>): CatalogHack[] {
+/** The newest curated hacks first, in Discover's "New" order (by curation date). */
+export function newestCurated(hacks: Iterable<CatalogHack>): CatalogHack[] {
   return [...hacks]
-    .filter((h) => h.approvedAt && !Number.isNaN(Date.parse(h.approvedAt)))
-    .sort((a, b) => Date.parse(b.approvedAt!) - Date.parse(a.approvedAt!) || a.slug.localeCompare(b.slug))
+    .filter((h) => h.curated && h.curatedAt && !Number.isNaN(Date.parse(h.curatedAt)))
+    .sort((a, b) => Date.parse(b.curatedAt!) - Date.parse(a.curatedAt!) || a.slug.localeCompare(b.slug))
     .slice(0, FEED_ITEM_LIMIT);
 }
 
@@ -184,16 +184,16 @@ function newHackHtml(hack: CatalogHack) {
   return parts.join("\n");
 }
 
-/** `feeds/new.xml`: newly approved hacks, the feed counterpart of the catalog index. */
+/** `feeds/new.xml`: hacks newly added to Discover, the feed counterpart of its "New" list. */
 export function buildNewHacksFeed(hacks: Iterable<CatalogHack>, ctx: FeedContext): string {
-  const items = newestApproved(hacks);
+  const items = newestCurated(hacks);
   const feed = newFeed(
     {
       title: "Hackdex: new hacks",
-      description: "ROM hacks newly added to Hackdex",
+      description: "ROM hacks newly featured on Hackdex",
       link: `${ctx.siteUrl}/discover`,
       key: NEW_HACKS_FEED_KEY,
-      updated: latest(items.map((h) => new Date(h.approvedAt!))),
+      updated: latest(items.map((h) => new Date(h.curatedAt!))),
     },
     ctx,
   );
@@ -204,7 +204,7 @@ export function buildNewHacksFeed(hacks: Iterable<CatalogHack>, ctx: FeedContext
       id,
       guid: id,
       link: hack.pageUrl,
-      date: new Date(hack.approvedAt!),
+      date: new Date(hack.curatedAt!),
       description: newHackHtml(hack),
       image: hack.covers[0]?.url,
     });

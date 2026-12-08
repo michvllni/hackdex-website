@@ -33,8 +33,8 @@ One hack: details, covers, tag IDs, and its published versions with download lin
 
 ## RSS feeds
 
-- **[\`${UPDATES_FEED_KEY}\`](${base}/${UPDATES_FEED_KEY})**: the 50 newest versions across all hacks, with their changelogs.
-- **[\`${NEW_HACKS_FEED_KEY}\`](${base}/${NEW_HACKS_FEED_KEY})**: the 50 hacks most recently added to Hackdex.
+- **[\`${UPDATES_FEED_KEY}\`](${base}/${UPDATES_FEED_KEY})**: the 50 newest versions of the hacks featured on Discover, with their changelogs.
+- **[\`${NEW_HACKS_FEED_KEY}\`](${base}/${NEW_HACKS_FEED_KEY})**: the 50 hacks most recently featured on Discover, in the order of its "New" list.
 - **\`${HACK_FEEDS_PREFIX}{slug}.xml\`**: every version of one hack. Each hack page links its own feed.
 
 ## Good to know

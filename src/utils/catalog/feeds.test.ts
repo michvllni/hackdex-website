@@ -48,6 +48,8 @@ function hack(slug: string, overrides: Partial<CatalogHack> = {}): CatalogHack {
     socialLinks: null,
     ai: null,
     approvedAt: "2025-12-01T00:00:00.000Z",
+    curated: true,
+    curatedAt: "2025-12-01T00:00:00.000Z",
     patchesDownloadPermission: "All",
     currentPatchId: 1,
     defaultPatchId: 1,
@@ -132,6 +134,8 @@ test("the updates feed merges releases across hacks and skips undated ones", () 
     [
       hack("a", { patches: [patch(1), patch(4)] }),
       hack("b", { patches: [patch(2), patch(3), patch(5, { publishedAt: null })] }),
+      // Off Discover, so off the site-wide feeds too.
+      hack("c", { curated: false, curatedAt: null, patches: [patch(6)] }),
     ],
     ctx,
   );
@@ -140,14 +144,16 @@ test("the updates feed merges releases across hacks and skips undated ones", () 
   assert.ok(xml.includes(`https://data.hackdex.test/${UPDATES_FEED_KEY}`));
 });
 
-test("the new-hacks feed lists the most recently approved hacks", () => {
-  const approved = (slug: string, day: number) => hack(slug, { approvedAt: new Date(Date.UTC(2026, 1, day)).toISOString() });
-  const many = Array.from({ length: FEED_ITEM_LIMIT + 2 }, (_, i) => approved(`h${i}`, i + 1));
-  const xml = buildNewHacksFeed([...many, hack("pending", { approvedAt: null })], ctx);
+test("the new-hacks feed lists the most recently curated hacks, like Discover's New", () => {
+  // Approved in reverse order, so the feed must follow the curation date.
+  const curated = (slug: string, day: number) =>
+    hack(slug, { curatedAt: new Date(Date.UTC(2026, 1, day)).toISOString(), approvedAt: new Date(Date.UTC(2026, 0, 60 - day)).toISOString() });
+  const many = Array.from({ length: FEED_ITEM_LIMIT + 2 }, (_, i) => curated(`h${i}`, i + 1));
+  const xml = buildNewHacksFeed([...many, hack("uncurated", { curated: false, curatedAt: null })], ctx);
   const ids = guids(xml);
   assert.equal(ids.length, FEED_ITEM_LIMIT);
   assert.equal(ids[0], `hackdex-hack-h${FEED_ITEM_LIMIT + 1}`);
-  assert.ok(!ids.includes("hackdex-hack-pending"));
+  assert.ok(!ids.includes("hackdex-hack-uncurated"));
   assert.ok(!ids.includes("hackdex-hack-h0"), "oldest dropped");
   assert.ok(items(xml)[0].includes("Base ROM: Pokémon Emerald"));
   assert.ok(xml.includes(`https://data.hackdex.test/${NEW_HACKS_FEED_KEY}`));
