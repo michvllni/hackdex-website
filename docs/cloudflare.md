@@ -51,6 +51,30 @@ To change a secret, change it in the GitHub Environment and redeploy. Secrets re
 
 `SUPABASE_SECRET_KEY` is needed at build time as well as runtime, because `/discover` and `/hack/[slug]` are prerendered from Supabase.
 
+## Public catalog
+
+Third-party clients read the hack catalog as static JSON from the public data bucket (`PUBLIC_DATA_BUCKET`: `hackdex-public-data`, on staging `hackdex-staging-public-data`), never from the app. The bucket is served from its own hostname, the one in `NEXT_PUBLIC_DATA_STORAGE_URL`, e.g. `https://data.hackdex.app`:
+
+- `catalog/v1/catalog.json`: base ROMs, tags, and the list of public hacks. It changes only when a hack is approved, curated or deleted, or tags change.
+- `catalog/v1/hacks/{slug}.json`: one public hack with its published patches and their download links. Each object's `Last-Modified` header is the time of its last real change.
+
+The docs for client developers are the app's `/developers` page, which is only built when `NEXT_PUBLIC_DATA_STORAGE_URL` is set.
+
+**How it stays current:**
+- Server actions that change a public hack update its file right after the response (`src/utils/catalog/schedule.ts`).
+- A daily cron at 03:17 UTC (`worker.ts`) reconciles the whole bucket with the database. It normally writes nothing; if it does, Workers Logs get a warning naming the files, which means a live update was missed.
+- Admins can reconcile right away at `/api/catalog/refresh`, or for one hack at `/api/catalog/refresh?slug=…`. Do that after changing data by hand in SQL, or after changing `NEXT_PUBLIC_HACK_COVERS_DOMAIN`, since cover URLs are in every file.
+
+Without the `PUBLIC_DATA_BUCKET` binding all of this is switched off, e.g. on Vercel or in `next dev`.
+
+**Setup:** the deploy workflow does it. It creates the bucket, sets its CORS policy from `cloudflare/public-data-cors.json` (`GET`/`HEAD` from any origin, exposing `ETag` and `Last-Modified`), and connects the hostname from `NEXT_PUBLIC_DATA_STORAGE_URL` to the bucket. That hostname must be in a zone on the same account. What's left:
+
+1. Set `NEXT_PUBLIC_DATA_STORAGE_URL` (variable) and `CATALOG_CRON_SECRET` (secret, any long random string, e.g. from `openssl rand -hex 32`) in each GitHub Environment. Without the secret, the daily cron skips the reconcile.
+2. After the first deploy, fill the bucket once by opening `/api/catalog/refresh` as an admin.
+3. Optional: send people who open the hostname in a browser to the docs. R2 has no index page, so its root returns 404. Add a Redirect Rule in the zone (Rules → Create rule → Redirect Rule) with the expression `(http.host eq "data.hackdex.app" and http.request.uri.path in {"/" "/index.html"})`, type Static, URL `https://hackdex.app/developers`, status 302. Use the hostname from `NEXT_PUBLIC_DATA_STORAGE_URL`.
+
+**Caching:** files are sent with `Cache-Control: public, max-age=300, stale-while-revalidate=600`. Cloudflare doesn't cache `.json` at its edge by default, so every read goes to R2: free for the first 10 million reads a month, then $0.36 per million. Watch the bucket's Class B operations in the R2 dashboard. If reads grow too much, add a Cache Rule for the hostname (eligible for cache, edge TTL "use cache-control header", browser TTL "respect origin"); changes then reach clients within about 5–15 minutes instead of right away. Independently, the zone's **Browser Cache TTL** setting raises lower `max-age` values; set it to "Respect Existing Headers" so clients don't keep stale copies for hours.
+
 ## Deploying
 
 Deploy through the GitHub workflow, not from a laptop. OpenNext bakes `.env`, `.env.local` and `.env.production*` files into the bundle, so a local deploy would ship your local development values.
