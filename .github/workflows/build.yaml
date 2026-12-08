@@ -66,6 +66,9 @@ jobs:
 
       # Verification branch only: the Cloudflare build, then bundle worker.ts
       # (the custom entry around OpenNext's worker) without deploying anything.
+      - name: Database tests
+        run: supabase test db
+
       - name: Cloudflare build
         run: npx opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion
 
