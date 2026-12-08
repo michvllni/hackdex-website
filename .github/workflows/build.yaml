@@ -69,8 +69,11 @@ jobs:
       - name: Database tests
         run: supabase test db
 
+      - name: Next build (Vercel)
+        run: npm run build
+
       - name: Cloudflare build
-        run: npx opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion
+        run: npx opennextjs-cloudflare build
 
       - name: Bundle the Worker (dry run)
         run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-bundle"
