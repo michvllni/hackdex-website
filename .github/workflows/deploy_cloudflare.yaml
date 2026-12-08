@@ -103,11 +103,14 @@ jobs:
       - name: Connect the public data bucket
         if: env.NEXT_PUBLIC_DATA_STORAGE_URL != ''
         run: |
+          set -o pipefail
           bucket="$(node scripts/cloudflare-resources.mjs --env "$WRANGLER_ENV" --config "$WRANGLER_CONFIG" | jq -r '.r2BucketsByBinding.PUBLIC_DATA_BUCKET // empty')"
           if [ -z "$bucket" ]; then echo "No PUBLIC_DATA_BUCKET binding in $WRANGLER_ENV"; exit 1; fi
           npx wrangler r2 bucket cors set "$bucket" --file cloudflare/public-data-cors.json --force
           host="$(node -e 'console.log(new URL(process.env.NEXT_PUBLIC_DATA_STORAGE_URL).hostname)')"
-          if npx wrangler r2 bucket domain list "$bucket" | awk '$1 == "domain:" { print $2 }' | grep -qxF "$host"; then
+          # Listed first, so a failed listing stops the step instead of reading as "not connected".
+          domains="$(npx wrangler r2 bucket domain list "$bucket")"
+          if awk '$1 == "domain:" { print $2 }' <<<"$domains" | grep -qxF "$host"; then
             echo "$host is connected to $bucket"
           else
             # The zone is the hostname's last two labels (data.hackdex.app -> hackdex.app).
