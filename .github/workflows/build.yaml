@@ -64,5 +64,8 @@ jobs:
             echo "SUPABASE_SECRET_KEY=${SECRET_KEY:-$SERVICE_ROLE_KEY}"
           } >> "$GITHUB_ENV"
 
+      - name: Database tests
+        run: supabase test db
+
       - name: Build
         run: npm run build
